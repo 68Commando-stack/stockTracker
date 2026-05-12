@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Market Indices</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: transparent;
+    font-family: 'IBM Plex Mono', monospace;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: 0;
+  }
+
+  #ticker {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 6px;
+    overflow: hidden;
+    min-width: 364px;
+  }
+
+  .index-card {
+    background: rgba(10, 12, 18, 0.72);
+    backdrop-filter: blur(12px);
+    padding: 14px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    transition: background 0.2s;
+  }
+
+  .index-card:hover { background: rgba(22, 26, 38, 0.85); }
+
+  .label {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 12.6px;
+    font-weight: 400;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(180, 190, 210, 0.55);
+  }
+
+  .price {
+    font-size: 21px;
+    font-weight: 600;
+    color: #e8ecf4;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  .change-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 1px;
+  }
+
+  .change-pt  { font-size: 14px; font-weight: 400; }
+  .change-pct { font-size: 14px; font-weight: 500; padding: 1.4px 7px; border-radius: 3px; }
+  .arrow      { font-size: 12.6px; }
+
+  .up   { color: #34d977; }
+  .down { color: #f0545a; }
+  .flat { color: #8892aa; }
+  .up   .change-pct { background: rgba(52,217,119,0.12); }
+  .down .change-pct { background: rgba(240,84,90,0.12); }
+  .flat .change-pct { background: rgba(136,146,170,0.10); }
+
+  .timestamp {
+    grid-column: 1 / -1;
+    background: rgba(10, 12, 18, 0.55);
+    text-align: right;
+    padding: 5.6px 16.8px;
+    font-size: 11.9px;
+    color: rgba(180, 190, 210, 0.3);
+    letter-spacing: 0.06em;
+    font-family: 'IBM Plex Sans', sans-serif;
+  }
+
+  .skeleton {
+    background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.04) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+    border-radius: 3px;
+    height: 19.6px; width: 112px;
+  }
+  .skeleton.sm { height: 14px; width: 77px; margin-top: 4px; }
+
+  @keyframes shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  .error-msg {
+    font-size: 12.6px;
+    color: rgba(240,84,90,0.7);
+    font-family: 'IBM Plex Sans', sans-serif;
+  }
+</style>
+</head>
+<body>
+<div id="ticker">
+  <div class="index-card" id="card-dow">
+    <span class="label">Dow Jones</span>
+    <div class="skeleton"></div><div class="skeleton sm"></div>
+  </div>
+  <div class="index-card" id="card-sp">
+    <span class="label">S&amp;P 500</span>
+    <div class="skeleton"></div><div class="skeleton sm"></div>
+  </div>
+  <div class="index-card" id="card-nq">
+    <span class="label">Nasdaq</span>
+    <div class="skeleton"></div><div class="skeleton sm"></div>
+  </div>
+  <div class="index-card" id="card-ftse">
+    <span class="label">FTSE 100</span>
+    <div class="skeleton"></div><div class="skeleton sm"></div>
+  </div>
+  <div class="timestamp" id="ts">Fetching...</div>
+</div>
+
+<script>
+  var indices = [
+    { id: 'card-dow',  symbol: '%5EDJI',  label: 'Dow Jones' },
+    { id: 'card-sp',   symbol: '%5EGSPC', label: 'S&P 500'   },
+    { id: 'card-nq',   symbol: '%5EIXIC', label: 'Nasdaq'    },
+    { id: 'card-ftse', symbol: '%5EFTSE', label: 'FTSE 100'  }
+  ];
+
+  // Multiple proxies tried in order until one succeeds
+  var PROXIES = [
+    function(url) { return 'https://corsproxy.io/?url=' + encodeURIComponent(url); },
+    function(url) { return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url); },
+    function(url) { return 'https://thingproxy.freeboard.io/fetch/' + url; },
+    function(url) { return url; } // direct last-ditch attempt
+  ];
+
+  function fmt(n) {
+    return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function renderCard(card, data) {
+    var price = data.price, chg = data.chg, pct = data.pct;
+    var dir   = chg > 0 ? 'up' : chg < 0 ? 'down' : 'flat';
+    var arrow = chg > 0 ? '&#9650;' : chg < 0 ? '&#9660;' : '&#9679;';
+    var sign  = chg > 0 ? '+' : '';
+    var label = card.querySelector('.label').textContent;
+    card.innerHTML =
+      '<span class="label">' + label + '</span>' +
+      '<span class="price">' + fmt(price) + '</span>' +
+      '<div class="change-row ' + dir + '">' +
+        '<span class="arrow">' + arrow + '</span>' +
+        '<span class="change-pt">' + sign + fmt(chg) + '</span>' +
+        '<span class="change-pct">' + sign + fmt(pct) + '%</span>' +
+      '</div>';
+  }
+
+  function parseQuote(json) {
+    var meta = json.chart.result[0].meta;
+    var price = meta.regularMarketPrice;
+    var prev  = meta.chartPreviousClose;
+    return { price: price, chg: price - prev, pct: ((price - prev) / prev) * 100 };
+  }
+
+  // Try each proxy in sequence, resolve on first success
+  function fetchWithFallback(rawUrl, proxies) {
+    if (!proxies.length) return Promise.reject(new Error('All proxies failed'));
+    var proxyUrl = proxies[0](rawUrl);
+    return fetch(proxyUrl)
+      .then(function(res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function(json) {
+        if (!json.chart || !json.chart.result || !json.chart.result[0]) throw new Error('Bad data');
+        return json;
+      })
+      .catch(function() {
+        return fetchWithFallback(rawUrl, proxies.slice(1));
+      });
+  }
+
+  function fetchQuote(symbol) {
+    var rawUrl = 'https://query1.finance.yahoo.com/v8/finance/chart/' + symbol + '?interval=1d&range=1d';
+    return fetchWithFallback(rawUrl, PROXIES).then(parseQuote);
+  }
+
+  function load() {
+    var all = indices.map(function(idx) {
+      return fetchQuote(idx.symbol)
+        .then(function(data) { return { ok: true,  data: data, idx: idx }; })
+        .catch(function()    { return { ok: false,             idx: idx }; });
+    });
+
+    Promise.all(all).then(function(results) {
+      var anyOk = false;
+      results.forEach(function(r) {
+        var card = document.getElementById(r.idx.id);
+        if (r.ok) {
+          renderCard(card, r.data);
+          anyOk = true;
+        } else {
+          var lbl = card.querySelector('.label') ? card.querySelector('.label').textContent : r.idx.label;
+          card.innerHTML =
+            '<span class="label">' + lbl + '</span>' +
+            '<span class="price" style="color:rgba(255,255,255,0.3)">&#8212;</span>' +
+            '<span class="error-msg">unavailable</span>';
+        }
+      });
+      var ts = document.getElementById('ts');
+      ts.textContent = anyOk
+        ? 'Updated ' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        : 'Data unavailable — all sources failed';
+    });
+  }
+
+  load();
+  setInterval(load, 60000);
+</script>
+</body>
+</html>

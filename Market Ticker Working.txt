@@ -1,0 +1,401 @@
+Market Ticker Working
+
+------------------------
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portfolio</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: transparent;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 8.25px;
+    padding: 0;
+  }
+
+  #wrap {
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 4.5px;
+    overflow: hidden;
+    background: rgba(8,10,16,0.75);
+    backdrop-filter: blur(14px);
+  }
+
+  table { width: 100%; border-collapse: collapse; }
+
+  thead tr {
+    background: rgba(255,255,255,0.04);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+
+  th {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 6px;
+    font-weight: 500;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: rgba(180,190,210,0.45);
+    padding: 4.5px 7.5px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  th:first-child { text-align: left; }
+
+  tbody tr {
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    transition: background 0.15s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,0.03); }
+
+  tr.divider td { padding: 0; height: 1px; background: rgba(255,255,255,0.09); }
+
+  td {
+    padding: 3.75px 7.5px;
+    text-align: right;
+    color: #c8d0e0;
+    white-space: nowrap;
+  }
+  /* Symbol, Price, Change cols 30% smaller */
+  td:nth-child(1), td:nth-child(2), td:nth-child(3) { font-size: 7.4px; }
+
+  td:first-child {
+    text-align: left;
+    font-weight: 600;
+    color: #e4e8f2;
+    letter-spacing: 0.02em;
+  }
+    .index-row td:first-child {
+    color: rgba(180,190,210,0.6);
+    font-weight: 400;
+    font-size: 6.75px;
+  }
+
+  .up   { color: #34d977; }
+  .down { color: #f0545a; }
+  .flat { color: #8892aa; }
+
+  .badge {
+    display: inline-block;
+    padding: 0.75px 3.75px;
+    border-radius: 2.25px;
+    font-size: 7.5px;
+    font-weight: 500;
+  }
+  .up   .badge { background: rgba(52,217,119,0.12); }
+  .down .badge { background: rgba(240,84,90,0.12); }
+  .flat .badge { background: rgba(136,146,170,0.10); }
+
+  .dim     { color: rgba(180,190,210,0.35); font-size: 7.5px; }
+  .pending { color: rgba(255,255,255,0.1); animation: pulse 1.4s ease-in-out infinite; }
+
+  /* Stale indicator: dimmed price with a small asterisk */
+  .stale-price { color: rgba(200,208,224,0.45); }
+  .stale-mark  {
+    font-size: 6px;
+    color: rgba(255,200,80,0.5);
+    vertical-align: super;
+    margin-left: 1px;
+  }
+
+  @keyframes pulse { 0%,100% { opacity:0.1; } 50% { opacity:0.4; } }
+
+  #footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 3.75px 7.5px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    background: rgba(5,7,12,0.5);
+  }
+  #footer-left { display: flex; align-items: center; gap: 8px; }
+  #footer span {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 6px;
+    letter-spacing: 0.07em;
+    color: rgba(180,190,210,0.28);
+  }
+  #progress-text {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 6px;
+    letter-spacing: 0.05em;
+    color: rgba(180,190,210,0.35);
+  }
+  #refresh-btn {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 6px;
+    letter-spacing: 0.07em;
+    color: rgba(180,190,210,0.35);
+    background: none;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 2.25px;
+    padding: 1.5px 5.25px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  #refresh-btn:hover  { color: rgba(255,255,255,0.6); border-color: rgba(255,255,255,0.2); }
+  #refresh-btn:disabled { opacity: 0.3; cursor: default; }
+
+  .spin { animation: spin 1s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Symbol</th>
+        <th>Price</th>
+        <th>Change</th>
+        <th>Chg %</th>
+        <th>Open</th>
+        <th>High</th>
+        <th>Low</th>
+        <th>Volume</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <div id="footer">
+    <div id="footer-left">
+      <span id="ts">Loading...</span>
+      <span id="progress-text"></span>
+    </div>
+    <button id="refresh-btn" onclick="load()" disabled>&#8635; Refresh</button>
+  </div>
+</div>
+
+<script>
+  var INDEXES = [
+    { symbol: '^DJI',  enc: '%5EDJI'  },
+    { symbol: '^IXIC', enc: '%5EIXIC' },
+    { symbol: '^NYA',  enc: '%5ENYA'  },
+    { symbol: '^FTSE', enc: '%5EFTSE' }
+  ];
+
+  var STOCKS = [
+    'AAPL','ADBE','AMZN','CMCSA','CSCO','DOW','EBAY','META',
+    'GOOG','HPQ','IBM','INTU','LBTYA','MSFT','NFLX','NOW',
+    'NTAP','ROKU','CRM','SATS','TSLA','UBER','XPER','GME'
+  ].sort();
+
+  var REFRESH_MS  = 10 * 60 * 1000;
+  var TIMEOUT_MS  = 12000;
+  var MAX_RETRIES = 6;
+  var RETRY_BASE  = 2000;
+
+  var PROXY_FNS = [
+    function(u) { return 'https://corsproxy.io/?url=' + encodeURIComponent(u); },
+    function(u) { return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u); },
+    function(u) { return 'https://thingproxy.freeboard.io/fetch/' + u; }
+  ];
+
+  // Last successfully fetched data per rowId
+  var cache = {};
+
+  function proxyListFor(i) {
+    var out = [];
+    for (var k = 0; k < PROXY_FNS.length; k++) {
+      out.push(PROXY_FNS[(i + k) % PROXY_FNS.length]);
+    }
+    out.push(function(u) { return u; });
+    return out;
+  }
+
+  function wait(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
+
+  function tryOnce(rawUrl, proxyFn) {
+    return new Promise(function(resolve, reject) {
+      var done = false;
+      var timer = setTimeout(function() {
+        if (!done) { done = true; reject(new Error('timeout')); }
+      }, TIMEOUT_MS);
+      fetch(proxyFn(rawUrl))
+        .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function(j) {
+          if (!j || !j.chart || !j.chart.result || !j.chart.result[0]) throw new Error('bad data');
+          clearTimeout(timer);
+          if (!done) { done = true; resolve(j); }
+        })
+        .catch(function(e) { clearTimeout(timer); if (!done) { done = true; reject(e); } });
+    });
+  }
+
+  function tryAllProxies(rawUrl, proxies) {
+    if (!proxies.length) return Promise.reject(new Error('no proxies'));
+    return tryOnce(rawUrl, proxies[0])
+      .catch(function() { return tryAllProxies(rawUrl, proxies.slice(1)); });
+  }
+
+  function fetchWithRetry(rawUrl, proxies, attempt) {
+    attempt = attempt || 0;
+    return tryAllProxies(rawUrl, proxies).catch(function() {
+      if (attempt < MAX_RETRIES) {
+        return wait(RETRY_BASE * Math.pow(2, attempt)).then(function() {
+          return fetchWithRetry(rawUrl, proxies, attempt + 1);
+        });
+      }
+      return Promise.reject(new Error('exhausted'));
+    });
+  }
+
+  function fetchQuote(encodedSym, itemIndex) {
+    var raw = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodedSym + '?interval=1d&range=1d';
+    return fetchWithRetry(raw, proxyListFor(itemIndex)).then(function(j) {
+      var m = j.chart.result[0].meta;
+      var q = j.chart.result[0].indicators.quote[0];
+      var price = m.regularMarketPrice;
+      var prev  = m.chartPreviousClose;
+      var chg   = price - prev;
+      return {
+        price:  price,
+        chg:    chg,
+        pct:    (chg / prev) * 100,
+        open:   q.open && q.open[0] ? q.open[0] : null,
+        high:   m.regularMarketDayHigh,
+        low:    m.regularMarketDayLow,
+        volume: m.regularMarketVolume
+      };
+    });
+  }
+
+  function fmtPrice(n) {
+    if (n === null || n === undefined || isNaN(n)) return '<span class="dim">—</span>';
+    return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function fmtVol(n) {
+    if (!n || n === 0) return '<span class="dim">—</span>';
+    if (n >= 1e9) return (n / 1e9).toFixed(1) + 'B';
+    if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+    if (n >= 1e3) return (n / 1e3).toFixed(0) + 'K';
+    return n;
+  }
+
+  function dirClass(chg) { return chg > 0 ? 'up' : chg < 0 ? 'down' : 'flat'; }
+  function sign(n)       { return n > 0 ? '+' : ''; }
+
+  function buildSkeleton() {
+    var tbody = document.getElementById('tbody');
+    tbody.innerHTML = '';
+    INDEXES.forEach(function(idx) {
+      var tr = document.createElement('tr');
+      tr.id = 'row-' + idx.symbol.replace('^', 'IDX');
+      tr.className = 'index-row';
+      tr.innerHTML = '<td>' + idx.symbol + '</td><td class="pending">···</td><td></td><td></td><td></td><td></td><td></td><td></td>';
+      tbody.appendChild(tr);
+    });
+    var div = document.createElement('tr');
+    div.className = 'divider';
+    div.innerHTML = '<td colspan="8"></td>';
+    tbody.appendChild(div);
+    STOCKS.forEach(function(sym) {
+      var tr = document.createElement('tr');
+      tr.id = 'row-' + sym;
+      tr.innerHTML = '<td>' + sym + '</td><td class="pending">···</td><td></td><td></td><td></td><td></td><td></td><td></td>';
+      tbody.appendChild(tr);
+    });
+  }
+
+  // stale=true renders the price dimmed with a small ※ marker
+  function fillRow(rowId, data, stale) {
+    var tr = document.getElementById(rowId);
+    if (!tr) return;
+
+    if (!data) {
+      // No data at all, no cache — show a quiet dash
+      tr.cells[1].className = '';
+      tr.cells[1].innerHTML = '<span class="dim">—</span>';
+      for (var c = 2; c <= 7; c++) tr.cells[c].innerHTML = '';
+      return;
+    }
+
+    var dir    = dirClass(data.chg);
+    var s      = sign(data.chg);
+    var priceHtml = stale
+      ? '<span class="stale-price">' + fmtPrice(data.price) + '</span><span class="stale-mark" title="Last known value">※</span>'
+      : fmtPrice(data.price);
+
+    tr.cells[1].className = '';
+    tr.cells[1].innerHTML = priceHtml;
+    tr.cells[2].innerHTML = '<span class="' + dir + (stale ? ' dim' : '') + '">' + s + fmtPrice(data.chg) + '</span>';
+    tr.cells[3].innerHTML = stale
+      ? '<span class="dim">' + s + data.pct.toFixed(2) + '%</span>'
+      : '<span class="' + dir + '"><span class="badge">' + s + data.pct.toFixed(2) + '%</span></span>';
+    tr.cells[4].innerHTML = '<span class="dim">' + fmtPrice(data.open)   + '</span>';
+    tr.cells[5].innerHTML = '<span class="dim">' + fmtPrice(data.high)   + '</span>';
+    tr.cells[6].innerHTML = '<span class="dim">' + fmtPrice(data.low)    + '</span>';
+    tr.cells[7].innerHTML = '<span class="dim">' + fmtVol(data.volume)   + '</span>';
+  }
+
+  var refreshTimer = null;
+  var loading = false;
+
+  function load() {
+    if (loading) return;
+    loading = true;
+    if (refreshTimer) { clearTimeout(refreshTimer); refreshTimer = null; }
+
+    var btn = document.getElementById('refresh-btn');
+    btn.innerHTML = '<span class="spin">&#8635;</span>';
+    btn.disabled = true;
+
+    buildSkeleton();
+
+    // Immediately repaint any cached values so the table isn't blank while new data loads
+    Object.keys(cache).forEach(function(rowId) {
+      fillRow(rowId, cache[rowId], true); // show as stale until confirmed fresh
+    });
+
+    var items = [];
+    INDEXES.forEach(function(idx) {
+      items.push({ rowId: 'row-' + idx.symbol.replace('^', 'IDX'), enc: idx.enc });
+    });
+    STOCKS.forEach(function(sym) {
+      items.push({ rowId: 'row-' + sym, enc: sym });
+    });
+
+    var total     = items.length;
+    var completed = 0;
+    var progEl    = document.getElementById('progress-text');
+    progEl.textContent = '0 / ' + total;
+
+    var promises = items.map(function(item, i) {
+      return fetchQuote(item.enc, i)
+        .then(function(data) {
+          cache[item.rowId] = data;          // update cache with fresh value
+          fillRow(item.rowId, data, false);  // render as fresh
+          completed++;
+          progEl.textContent = completed + ' / ' + total;
+        })
+        .catch(function() {
+          // Leave whatever is already painted (stale cache or dash) — don't overwrite with blank
+          completed++;
+          progEl.textContent = completed + ' / ' + total;
+        });
+    });
+
+    Promise.all(promises).then(function() {
+      document.getElementById('ts').textContent =
+        'Updated ' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      progEl.textContent = '';
+      btn.innerHTML = '&#8635; Refresh';
+      btn.disabled = false;
+      loading = false;
+      refreshTimer = setTimeout(load, REFRESH_MS);
+    });
+  }
+
+  load();
+</script>
+</body>
+</html>
+
+

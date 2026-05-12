@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portfolio</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: transparent;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 8.25px;
+    padding: 0;
+  }
+
+  #wrap {
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 4.5px;
+    overflow: hidden;
+    background: rgba(8,10,16,0.75);
+    backdrop-filter: blur(14px);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead tr {
+    background: rgba(255,255,255,0.04);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+
+  th {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 6px;
+    font-weight: 500;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: rgba(180,190,210,0.45);
+    padding: 4.5px 7.5px;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  th:first-child { text-align: left; }
+
+  tbody tr {
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    transition: background 0.15s;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,0.03); }
+
+  tr.divider td {
+    padding: 0;
+    height: 1px;
+    background: rgba(255,255,255,0.09);
+  }
+
+  td {
+    padding: 3.75px 7.5px;
+    text-align: right;
+    color: #c8d0e0;
+    white-space: nowrap;
+  }
+
+  td:first-child {
+    text-align: left;
+    font-weight: 600;
+    color: #e4e8f2;
+    letter-spacing: 0.02em;
+  }
+
+  .index-row td:first-child {
+    color: rgba(180,190,210,0.6);
+    font-weight: 400;
+    font-size: 7.5px;
+  }
+
+  .up   { color: #34d977; }
+  .down { color: #f0545a; }
+  .flat { color: #8892aa; }
+
+  .badge {
+    display: inline-block;
+    padding: 0.75px 3.75px;
+    border-radius: 2.25px;
+    font-size: 7.5px;
+    font-weight: 500;
+  }
+  .up   .badge { background: rgba(52,217,119,0.12); }
+  .down .badge { background: rgba(240,84,90,0.12); }
+  .flat .badge { background: rgba(136,146,170,0.10); }
+
+  .dim { color: rgba(180,190,210,0.35); font-size: 7.5px; }
+
+  #footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 3.75px 7.5px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    background: rgba(5,7,12,0.5);
+  }
+
+  #footer span {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 6px;
+    letter-spacing: 0.07em;
+    color: rgba(180,190,210,0.28);
+  }
+
+  #refresh-btn {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 6px;
+    letter-spacing: 0.07em;
+    color: rgba(180,190,210,0.35);
+    background: none;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 2.25px;
+    padding: 1.5px 5.25px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  #refresh-btn:hover { color: rgba(255,255,255,0.6); border-color: rgba(255,255,255,0.2); }
+
+  .spin { animation: spin 1s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <table id="tbl">
+    <thead>
+      <tr>
+        <th>Symbol</th>
+        <th>Price</th>
+        <th>Change</th>
+        <th>Chg %</th>
+        <th>Open</th>
+        <th>High</th>
+        <th>Low</th>
+        <th>Volume</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <div id="footer">
+    <span id="ts">Loading...</span>
+    <button id="refresh-btn" onclick="load()">&#8635; Refresh</button>
+  </div>
+</div>
+
+<script>
+  var INDEXES = [
+    { symbol: '^DJI',  yf: '%5EDJI'  },
+    { symbol: '^IXIC', yf: '%5EIXIC' },
+    { symbol: '^NYA',  yf: '%5ENYA'  },
+    { symbol: '^FTSE', yf: '%5EFTSE' }
+  ];
+
+  var STOCKS = [
+    'AAPL','ADBE','AMZN','CMCSA','CSCO','DOW','EBAY','META',
+    'GOOG','HPQ','IBM','INTU','LBTYA','MSFT','NFLX','NOW',
+    'NTAP','ROKU','CRM','SATS','TSLA','UBER','XPER','GME'
+  ];
+
+  var PROXIES = [
+    function(u) { return 'https://corsproxy.io/?url=' + encodeURIComponent(u); },
+    function(u) { return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u); },
+    function(u) { return 'https://thingproxy.freeboard.io/fetch/' + u; },
+    function(u) { return u; }
+  ];
+
+  function fetchWithFallback(rawUrl, proxies) {
+    if (!proxies.length) return Promise.reject(new Error('All proxies failed'));
+    return fetch(proxies[0](rawUrl))
+      .then(function(r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .catch(function() { return fetchWithFallback(rawUrl, proxies.slice(1)); });
+  }
+
+  // Fetch all symbols in ONE request using Yahoo Finance v7 quote endpoint
+  function fetchAllQuotes(symbols) {
+    var joined = symbols.join(',');
+    var raw = 'https://query1.finance.yahoo.com/v7/finance/quote?symbols=' + encodeURIComponent(joined) +
+              '&fields=regularMarketPrice,regularMarketChange,regularMarketChangePercent,' +
+              'regularMarketOpen,regularMarketDayHigh,regularMarketDayLow,regularMarketVolume';
+    return fetchWithFallback(raw, PROXIES).then(function(j) {
+      var results = {};
+      var quotes = j && j.quoteResponse && j.quoteResponse.result ? j.quoteResponse.result : [];
+      quotes.forEach(function(q) {
+        results[q.symbol] = {
+          price:  q.regularMarketPrice,
+          chg:    q.regularMarketChange,
+          pct:    q.regularMarketChangePercent,
+          open:   q.regularMarketOpen,
+          high:   q.regularMarketDayHigh,
+          low:    q.regularMarketDayLow,
+          volume: q.regularMarketVolume
+        };
+      });
+      return results;
+    });
+  }
+
+  function fmtPrice(n) {
+    if (n === null || n === undefined || isNaN(n)) return '<span class="dim">—</span>';
+    return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function fmtVol(n) {
+    if (!n || n === 0) return '<span class="dim">—</span>';
+    if (n >= 1e9) return (n/1e9).toFixed(1) + 'B';
+    if (n >= 1e6) return (n/1e6).toFixed(1) + 'M';
+    if (n >= 1e3) return (n/1e3).toFixed(0) + 'K';
+    return n;
+  }
+
+  function dirClass(chg) { return chg > 0 ? 'up' : chg < 0 ? 'down' : 'flat'; }
+  function sign(n)       { return n > 0 ? '+' : ''; }
+
+  function makeRow(symbol, data, isIndex) {
+    var tr = document.createElement('tr');
+    if (isIndex) tr.className = 'index-row';
+
+    if (!data) {
+      tr.innerHTML =
+        '<td>' + symbol + '</td>' +
+        '<td colspan="7" style="color:rgba(240,84,90,0.4);text-align:left;font-size:7px">—</td>';
+      return tr;
+    }
+
+    var dir = dirClass(data.chg);
+    var s   = sign(data.chg);
+
+    tr.innerHTML =
+      '<td>' + symbol + '</td>' +
+      '<td>' + fmtPrice(data.price) + '</td>' +
+      '<td class="' + dir + '">' + s + fmtPrice(data.chg) + '</td>' +
+      '<td class="' + dir + '"><span class="badge">' + s + data.pct.toFixed(2) + '%</span></td>' +
+      '<td class="dim">' + fmtPrice(data.open)   + '</td>' +
+      '<td class="dim">' + fmtPrice(data.high)   + '</td>' +
+      '<td class="dim">' + fmtPrice(data.low)    + '</td>' +
+      '<td class="dim">' + fmtVol(data.volume)   + '</td>';
+    return tr;
+  }
+
+  function renderTable(quotes) {
+    var tbody = document.getElementById('tbody');
+    tbody.innerHTML = '';
+
+    // Indexes
+    INDEXES.forEach(function(idx) {
+      tbody.appendChild(makeRow(idx.symbol, quotes[idx.symbol], true));
+    });
+
+    // Divider
+    var div = document.createElement('tr');
+    div.className = 'divider';
+    div.innerHTML = '<td colspan="8"></td>';
+    tbody.appendChild(div);
+
+    // Stocks sorted alphabetically
+    var sorted = STOCKS.slice().sort();
+    sorted.forEach(function(sym) {
+      tbody.appendChild(makeRow(sym, quotes[sym], false));
+    });
+  }
+
+  function load() {
+    var btn = document.getElementById('refresh-btn');
+    btn.innerHTML = '<span class="spin">&#8635;</span> Loading';
+    btn.disabled = true;
+
+    // Build full symbol list: index symbols + stock symbols, one batch request
+    var idxSymbols = INDEXES.map(function(i) { return i.symbol; });
+    var allSymbols = idxSymbols.concat(STOCKS);
+
+    fetchAllQuotes(allSymbols)
+      .then(function(quotes) {
+        renderTable(quotes);
+        document.getElementById('ts').textContent =
+          'Updated ' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      })
+      .catch(function() {
+        document.getElementById('ts').textContent = 'Failed to load data';
+      })
+      .then(function() {
+        btn.innerHTML = '&#8635; Refresh';
+        btn.disabled = false;
+      });
+  }
+
+  load();
+  setInterval(load, 120000);
+</script>
+</body>
+</html>
