@@ -1,0 +1,59 @@
+/* Copyright 2004-2023 Protopage Ltd.  All rights reserved. */
+.scheme-header-text { font-family: 'Source Sans Pro', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; font-weight:400; color: #00ff00;}
+.scheme-body-text { font-family: 'Source Sans Pro', 'Helvetica Neue', Helvetica, Arial, sans-serif;	font-size: 13px; font-weight:400; color: #ff00ff;}
+a { color:inherit; }
+.scheme-offset-00 .scheme-header { background-color: #43392B; }
+.scheme-offset-00 .scheme-body   { background-color: #43392B; }
+.scheme-offset-00 .scheme-header-text { color: #ff0000; text-shadow:1px 1px 0 #fff}
+.scheme-offset-00 .scheme-body-text   { color: #ffff00; }
+.scheme-offset-00 .scheme-body-bottom-border   { border-bottom-color: #ffff00; }
+.scheme-offset-01 .scheme-header { background-color: #43392B; }
+.scheme-offset-01 .scheme-body   { background-color: #43392B; }
+.scheme-offset-01 .scheme-header-text { color: #ff0000; text-shadow:1px 1px 0 #fff}
+.scheme-offset-01 .scheme-body-text   { color: #ffff00; }
+.scheme-offset-01 .scheme-body-bottom-border   { border-bottom-color: #ffff00; }
+.scheme-offset-02 .scheme-header { background-color: #43392B; }
+.scheme-offset-02 .scheme-body   { background-color: #43392B; }
+.scheme-offset-02 .scheme-header-text { color: #ff0000; text-shadow:1px 1px 0 #fff}
+.scheme-offset-02 .scheme-body-text   { color: #ffff00; }
+.scheme-offset-02 .scheme-body-bottom-border   { border-bottom-color: #ffff00; }
+.scheme-offset-03 .scheme-header { background-color: #43392B; }
+.scheme-offset-03 .scheme-body   { background-color: #43392B; }
+.scheme-offset-03 .scheme-header-text { color: #ff0000; text-shadow:1px 1px 0 #fff}
+.scheme-offset-03 .scheme-body-text   { color: #ffff00; }
+.scheme-offset-03 .scheme-body-bottom-border   { border-bottom-color: #ffff00; }
+.scheme-offset-04 .scheme-header { background-color: #43392B; }
+.scheme-offset-04 .scheme-body   { background-color: #43392B; }
+.scheme-offset-04 .scheme-header-text { color: #ff0000; text-shadow:1px 1px 0 #fff}
+.scheme-offset-04 .scheme-body-text   { color: #ffff00; }
+.scheme-offset-04 .scheme-body-bottom-border   { border-bottom-color: #ffff00; }
+.scheme-offset-05 .scheme-header { background-color: #43392B; }
+.scheme-offset-05 .scheme-body   { background-color: #43392B; }
+.scheme-offset-05 .scheme-header-text { color: #ff0000; text-shadow:1px 1px 0 #fff}
+.scheme-offset-05 .scheme-body-text   { color: #ffff00; }
+.scheme-offset-05 .scheme-body-bottom-border   { border-bottom-color: #ffff00; }
+.scheme-offset-06 .scheme-header { background-color: #43392B; }
+.scheme-offset-06 .scheme-body   { background-color: #43392B; }
+.scheme-offset-06 .scheme-header-text { color: #ff0000; text-shadow:1px 1px 0 #fff}
+.scheme-offset-06 .scheme-body-text   { color: #ffff00; }
+.scheme-offset-06 .scheme-body-bottom-border   { border-bottom-color: #ffff00; }
+.scheme-offset-07 .scheme-header { background-color: #43392B; }
+.scheme-offset-07 .scheme-body   { background-color: #43392B; }
+.scheme-offset-07 .scheme-header-text { color: #ff0000; text-shadow:1px 1px 0 #fff}
+.scheme-offset-07 .scheme-body-text   { color: #ffff00; }
+.scheme-offset-07 .scheme-body-bottom-border   { border-bottom-color: #ffff00; }
+.scheme-offset-08 .scheme-header { background-color: #43392B; }
+.scheme-offset-08 .scheme-body   { background-color: #43392B; }
+.scheme-offset-08 .scheme-header-text { color: #ff0000; text-shadow:1px 1px 0 #fff}
+.scheme-offset-08 .scheme-body-text   { color: #ffff00; }
+.scheme-offset-08 .scheme-body-bottom-border   { border-bottom-color: #ffff00; }
+.scheme-offset-09 .scheme-header { background-color: #43392B; }
+.scheme-offset-09 .scheme-body   { background-color: #43392B; }
+.scheme-offset-09 .scheme-header-text { color: #ff0000; text-shadow:1px 1px 0 #fff}
+.scheme-offset-09 .scheme-body-text   { color: #ffff00; }
+.scheme-offset-09 .scheme-body-bottom-border   { border-bottom-color: #ffff00; }
+.scheme-offset-10 .scheme-header { background-color: #43392B; }
+.scheme-offset-10 .scheme-body   { background-color: #43392B; }
+.scheme-offset-10 .scheme-header-text { color: #ff0000; text-shadow:1px 1px 0 #fff}
+.scheme-offset-10 .scheme-body-text   { color: #ffff00; }
+.scheme-offset-10 .scheme-body-bottom-border   { border-bottom-color: #ffff00; }
